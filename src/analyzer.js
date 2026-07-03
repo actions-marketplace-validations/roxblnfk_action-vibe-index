@@ -194,8 +194,8 @@ function buildMatchers(extraPatterns = []) {
  * (collaboratively written with an AI).
  *
  * Matching is done against *identities* only — the commit author and each
- * Co-Authored-By identity — never the free-text message. This avoids flagging
- * humans who merely mention an AI tool or are named like one.
+ * Co-Authored-By / Assisted-By identity — never the free-text message. This
+ * avoids flagging humans who merely mention an AI tool or are named like one.
  *
  * @param {{author: string, message: string, added: number, removed: number}} commit
  * @param {RegExp[]} matchers
@@ -213,8 +213,10 @@ function classifyCommit(commit, matchers) {
     return { lines, classification: 'ai' };
   }
 
-  // A human author with an AI listed in a Co-Authored-By trailer.
-  const coAuthorPattern = /^\s*Co-Authored-By:\s*(.+)$/gim;
+  // A human author with an AI listed in a Co-Authored-By / Assisted-By trailer.
+  // The trailer key is matched case-insensitively (git normalizes only the
+  // canonical spelling, so `Co-authored-by`, `assisted-by`, … all appear).
+  const coAuthorPattern = /^\s*(?:Co-Authored-By|Assisted-By):\s*(.+)$/gim;
   let match;
   while ((match = coAuthorPattern.exec(message)) !== null) {
     if (isAiIdentity(match[1])) {

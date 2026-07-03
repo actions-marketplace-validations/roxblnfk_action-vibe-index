@@ -69,12 +69,13 @@ replace — it via the `extra-bot-patterns` input (one regex per line).
 
 **AI Detection Logic (identity-based, case-insensitive):**
 - Matching is done against the commit author identity and each `Co-Authored-By:`
-  identity — never the free-text message. This avoids flagging humans who merely
-  mention an AI tool or are named like one.
+  / `Assisted-By:` identity — never the free-text message. This avoids flagging
+  humans who merely mention an AI tool or are named like one. The trailer key is
+  matched case-insensitively (`Co-authored-by`, `assisted-by`, … all count).
 - AI (checked first): the author identity matches a signature → fully AI.
-- Co-authored: a human author with an AI `Co-Authored-By:` identity → credit
-  split by the multiplier (lines AND commit count). Example: 100 lines,
-  multiplier 0.8 → 80 AI + 20 human, and 0.8/0.2 of the commit.
+- Co-authored: a human author with an AI `Co-Authored-By:` / `Assisted-By:`
+  identity → credit split by the multiplier (lines AND commit count). Example:
+  100 lines, multiplier 0.8 → 80 AI + 20 human, and 0.8/0.2 of the commit.
 - Human: neither matches.
 
 #### 2. **calculator.js** - Vibe Index Calculation

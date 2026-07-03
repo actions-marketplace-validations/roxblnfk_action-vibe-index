@@ -231,6 +231,25 @@ test('co-authored detected from a vendor-email Co-Authored-By trailer', () => {
   assert.strictEqual(r.classification, 'co-authored');
 });
 
+test('co-authored detected from an Assisted-By trailer', () => {
+  const message = 'feat: add feature\n\nAssisted-By: Claude <noreply@anthropic.com>';
+  const r = classifyCommit({ author: HUMAN, message, added: 5, removed: 0 }, matchers);
+  assert.strictEqual(r.classification, 'co-authored');
+});
+
+test('trailer key is matched case-insensitively', () => {
+  const lower = 'feat: x\n\nco-authored-by: Claude <noreply@anthropic.com>';
+  assert.strictEqual(
+    classifyCommit({ author: HUMAN, message: lower, added: 5, removed: 0 }, matchers).classification,
+    'co-authored'
+  );
+  const assisted = 'feat: x\n\nassisted-by: Claude <noreply@anthropic.com>';
+  assert.strictEqual(
+    classifyCommit({ author: HUMAN, message: assisted, added: 5, removed: 0 }, matchers).classification,
+    'co-authored'
+  );
+});
+
 test('human co-author is not treated as AI', () => {
   const message = 'feat: add feature\n\nCo-Authored-By: Jane Doe <jane@example.com>';
   const r = classifyCommit({ author: HUMAN, message, added: 5, removed: 0 }, matchers);

@@ -265,7 +265,7 @@ A few looks and the options that produce them (score `7.0` shown):
 ### Detecting AI authorship
 
 Detection is based on commit **identities** — the author `Name <email>` and any
-`Co-Authored-By:` identities — matched against a curated list of signatures
+`Co-Authored-By:` / `Assisted-By:` identities — matched against a curated list of signatures
 (vendor email domains like `@anthropic.com`, GitHub App `[bot]` accounts, the
 Copilot agent identity, …). It deliberately does **not** scan the free-text
 message, so a human who merely mentions an AI tool, or who happens to be named
@@ -280,9 +280,9 @@ grows in new releases. Add tools specific to your team via `extra-bot-patterns`
 Merge commits are ignored. Every other commit falls into exactly one bucket:
 
 - **AI** — the commit *author* identity is an AI/bot → counted fully as AI.
-- **Co-authored** — a human author with an AI `Co-Authored-By:` identity →
-  credit is split by `co-author-multiplier`, applied to **both** lines and the
-  commit itself.
+- **Co-authored** — a human author with an AI `Co-Authored-By:` / `Assisted-By:`
+  identity → credit is split by `co-author-multiplier`, applied to **both** lines
+  and the commit itself.
 - **Human** — neither the author nor any co-author matches a signature.
 
 Example with the default `co-author-multiplier: 0.8`:
