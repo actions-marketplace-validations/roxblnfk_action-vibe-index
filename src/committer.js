@@ -14,8 +14,10 @@ function git(args, cwd) {
  *
  * Designed to run inside a GitHub Actions job: it sets a local git identity,
  * stages only the listed files, commits if something is actually staged, and
- * pushes to the current branch when requested. The branch is resolved from the
- * runner env (GITHUB_HEAD_REF for pull requests, otherwise GITHUB_REF_NAME).
+ * pushes to the checked-out branch when requested. The push target is the
+ * branch HEAD currently points at, so a caller that checked out a specific
+ * branch (e.g. a release PR branch) is honored; only when HEAD is detached
+ * does it fall back to the runner env (GITHUB_HEAD_REF, else GITHUB_REF_NAME).
  *
  * @param {Object} opts
  * @param {string[]} opts.files - Files to stage and commit
@@ -55,13 +57,31 @@ function commitChanges(opts) {
     return { committed: true, pushed: false };
   }
 
-  const branch = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME;
+  const branch = resolveBranch(cwd);
   if (!branch) {
     return { committed: true, pushed: false, reason: 'could not resolve branch to push' };
   }
 
   git(['push', 'origin', `HEAD:refs/heads/${branch}`], cwd);
   return { committed: true, pushed: true, branch };
+}
+
+/**
+ * Resolve the branch to push to. Prefers the branch HEAD currently points at
+ * (so an explicit checkout by the caller wins), and only falls back to the
+ * runner env when HEAD is detached — the common default for CI checkouts.
+ *
+ * @param {string} [cwd]
+ * @returns {string}
+ */
+function resolveBranch(cwd) {
+  try {
+    const ref = git(['symbolic-ref', '--quiet', '--short', 'HEAD'], cwd).trim();
+    if (ref) return ref;
+  } catch (_) {
+    // Detached HEAD — fall through to the runner env.
+  }
+  return (process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || '').trim();
 }
 
 module.exports = { commitChanges };

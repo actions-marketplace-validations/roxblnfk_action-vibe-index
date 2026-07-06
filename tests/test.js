@@ -492,6 +492,56 @@ test('commitChanges commits changed files and applies identity (no push)', () =>
   }
 });
 
+test('commitChanges pushes to the checked-out branch, not the runner env branch', () => {
+  const base = path.join(os.tmpdir(), 'vibe-push-branch-test');
+  const originDir = path.join(base, 'origin.git');
+  const workDir = path.join(base, 'work');
+  const run = (dir, args) => execFileSync('git', args, { cwd: dir, encoding: 'utf-8' });
+  const savedRefName = process.env.GITHUB_REF_NAME;
+  const savedHeadRef = process.env.GITHUB_HEAD_REF;
+  try {
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 3 });
+    fs.mkdirSync(base, { recursive: true });
+
+    // Bare origin with an initial commit on master.
+    run(base, ['init', '-q', '--bare', 'origin.git']);
+    run(base, ['clone', '-q', originDir, workDir]);
+    run(workDir, ['config', 'user.email', 'init@example.com']);
+    run(workDir, ['config', 'user.name', 'init']);
+    fs.writeFileSync(path.join(workDir, 'README.md'), 'start');
+    run(workDir, ['add', '-A']);
+    run(workDir, ['commit', '-qm', 'init']);
+    run(workDir, ['push', '-q', 'origin', 'HEAD:refs/heads/master']);
+
+    // Check out a feature branch while the runner env still points at master.
+    run(workDir, ['checkout', '-q', '-b', 'feature']);
+    process.env.GITHUB_REF_NAME = 'master';
+    delete process.env.GITHUB_HEAD_REF;
+
+    fs.writeFileSync(path.join(workDir, 'README.md'), 'changed');
+    const res = commitChanges({
+      files: ['README.md'],
+      message: 'chore: update Vibe Index badge',
+      userName: 'github-actions[bot]',
+      userEmail: 'bot@example.com',
+      push: true,
+      cwd: workDir,
+    });
+
+    assert.strictEqual(res.pushed, true);
+    assert.strictEqual(res.branch, 'feature');
+    // The commit landed on origin/feature; origin/master is untouched.
+    assert.ok(run(originDir, ['log', '--oneline', 'feature']).includes('update Vibe Index badge'));
+    assert.ok(!run(originDir, ['log', '--oneline', 'master']).includes('update Vibe Index badge'));
+  } finally {
+    if (savedRefName === undefined) delete process.env.GITHUB_REF_NAME;
+    else process.env.GITHUB_REF_NAME = savedRefName;
+    if (savedHeadRef === undefined) delete process.env.GITHUB_HEAD_REF;
+    else process.env.GITHUB_HEAD_REF = savedHeadRef;
+    try { fs.rmSync(base, { recursive: true, force: true, maxRetries: 3 }); } catch (_) { /* ignore */ }
+  }
+});
+
 console.log('shallow repository detection');
 
 test('isShallowRepository distinguishes a full clone from a --depth=1 fetch', () => {
