@@ -103,6 +103,61 @@ on:
   workflow_dispatch:
 ```
 
+### 📍 Where `push: true` pushes
+
+Good news: you're in control. `push: true` pushes to **the branch you have
+checked out**, not the branch that triggered the workflow. The target is resolved
+from `git symbolic-ref HEAD` — whatever `actions/checkout` left checked out —
+falling back to the runner env (`GITHUB_HEAD_REF`, else `GITHUB_REF_NAME`) only
+when `HEAD` is detached. So whichever branch you check out is where the badge
+lands. Two common setups:
+
+**➜ Straight to the default branch.** This is the [example above](#2-run-the-action):
+a plain `actions/checkout` on a `push` to `master` leaves `HEAD` on `master`, so
+the refreshed badge is committed and pushed right back to `master`. Simplest
+setup, and the `GITHUB_TOKEN` commit won't retrigger the workflow. 👍
+
+**➜ Into a release PR (release-please & co).** Prefer the badge to ride along
+with your next release instead of landing on `master` directly? Just check out
+the **release PR branch** before the action — then `HEAD` points at that branch
+and the badge is pushed neatly into the PR. Gate both steps on a PR actually
+existing so nothing runs on an empty release:
+
+```yaml
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          token: ${{ secrets.RELEASE_TOKEN }}
+
+      # Check out the release PR branch so the badge lands *in the PR*.
+      - uses: actions/checkout@v6
+        if: ${{ steps.release.outputs.prs_created == 'true' }}
+        with:
+          fetch-depth: 0
+          ref: ${{ fromJson(steps.release.outputs.pr).headBranchName }}
+          token: ${{ secrets.RELEASE_TOKEN }}
+
+      - uses: roxblnfk/action-vibe-index@v1
+        if: ${{ steps.release.outputs.prs_created == 'true' }}
+        with:
+          commit: true
+          push: true
+```
+
+Use a PAT (`secrets.RELEASE_TOKEN`) rather than the default `GITHUB_TOKEN` on the
+checkout if you want the badge commit to re-trigger the PR's checks.
+
 ## 🖥️ Run it locally (`npx`)
 
 No workflow needed — score any repository straight from your terminal. The
