@@ -16,7 +16,7 @@
  * Each entry is a case-insensitive RegExp tested against an identity string
  * such as `Claude <noreply@anthropic.com>` or `dependabot[bot] <...>`.
  *
- * Last reviewed: 2026-06-28
+ * Last reviewed: 2026-08-07
  */
 const BOT_SIGNATURES = [
   // GitHub App / automation bot accounts: "dependabot[bot] <...>",
@@ -31,6 +31,10 @@ const BOT_SIGNATURES = [
 
   // GitHub Copilot coding agent: "Copilot <...@users.noreply.github.com>".
   /\bcopilot\b[^<]*<[^>]*@users\.noreply\.github\.com>/i,
+
+  // JetBrains Junie: "Junie <junie@jetbrains.com>". Anchored to the name so
+  // that human JetBrains employees on the same domain stay human.
+  /\bjunie\b[^<]*<[^>]*@jetbrains\.com>/i,
 
   // Cursor agent.
   /@cursor\.(com|sh)\b/i,
