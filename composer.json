@@ -1,0 +1,16 @@
+{
+    "name": "vibe/index",
+    "type": "metapackage",
+    "autoload": {
+        "psr-4": {
+            "Vibe\\Index\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Alexei Gagarin",
+            "email": "alexei.gagarin@buhta.com"
+        }
+    ],
+    "require": {}
+}
